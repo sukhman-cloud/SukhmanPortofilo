@@ -1,0 +1,379 @@
+import Dexie, { type EntityTable, type Table } from "dexie";
+
+// Everything is stored ONLY inside this browser on this device (IndexedDB).
+// Nothing is ever sent to a server.
+
+export interface Habit {
+  id?: number;
+  name: string;
+  emoji: string;
+  order: number;
+  archived: boolean;
+  createdAt: number;
+}
+
+export interface HabitLog {
+  habitId: number;
+  day: string; // YYYY-MM-DD (local)
+}
+
+export interface JournalEntry {
+  day: string; // YYYY-MM-DD (local) — primary key
+  mood: number | null; // 1..5
+  tasks: string[]; // 3 morning tasks
+  tasksDone: boolean[];
+  night: string; // night reflection
+  gratitude: string[]; // 3 thank-yous
+  updatedAt: number;
+}
+
+export interface Trip {
+  id?: number;
+  title: string;
+  place: string;
+  startDate: string; // YYYY-MM-DD or ""
+  endDate: string;
+  notes: string;
+  coverPhotoId: number | null;
+  createdAt: number;
+  kind?: "plan" | "memory"; // missing = memory (trips made before the planner)
+  budget?: number; // savings goal
+}
+
+export type TripItemKind = "pack" | "outfit" | "place" | "pose" | "saving";
+
+/** Everything planned for a trip: packing items, outfits, places, photo ideas, savings. */
+export interface TripItem {
+  id?: number;
+  tripId: number;
+  kind: TripItemKind;
+  title: string;
+  note: string;
+  done: boolean; // packed / visited / clicked
+  group: string; // packing group, outfit day (YYYY-MM-DD), or place id for a photo idea
+  amount?: number; // savings
+  day?: string; // savings date
+  image?: Blob | null; // her own picture, never changed
+  thumb?: Blob | null;
+  createdAt: number;
+}
+
+export interface Photo {
+  id?: number;
+  tripId: number;
+  image: Blob; // full image (never filtered; resized only if "original" is off)
+  thumb: Blob; // small copy for grids
+  takenAt: number | null; // from the photo itself (EXIF)
+  lat: number | null; // from the photo itself, kept on-device only
+  lng: number | null;
+  caption: string;
+  original: boolean;
+  createdAt: number;
+}
+
+export interface PeriodDay {
+  day: string; // YYYY-MM-DD — primary key
+  flow: number; // 0 none, 1 spotting, 2 light, 3 medium, 4 heavy
+  symptoms: string[];
+  note: string;
+  pads?: number; // pads used that day
+}
+
+export interface Pimple {
+  id?: number;
+  area: string; // chin, jaw, forehead, ears, cheeks, nose, other
+  start: string; // YYYY-MM-DD
+  end: string | null; // healed on (null = still there)
+  note: string;
+  createdAt: number;
+}
+
+export interface Supply {
+  id?: number;
+  name: string;
+  count: number;
+  lowAt: number;
+  kind: "pads" | null; // "pads" = reduced automatically when pads are logged
+  createdAt: number;
+}
+
+/** One news story from a public newspaper feed, saved by date. */
+export interface NewsStory {
+  id: string;
+  cat: string;
+  source: string;
+  title: string;
+  summary: string;
+  link: string;
+  published: number;
+  day: string; // YYYY-MM-DD (local) it was published
+}
+
+/** Her own question about a story, and her own answer/notes. No AI. */
+export interface NewsNote {
+  id?: number;
+  newsId: string;
+  storyTitle: string;
+  storyDay: string;
+  question: string;
+  answer: string;
+  createdAt: number;
+}
+
+export type ExKind = "reps" | "time" | "cardio";
+export type ExCat = "upper" | "lower" | "core" | "full" | "cardio" | "yoga";
+
+/** An exercise she created herself (built-in ones live in code). */
+export interface Exercise {
+  id?: number;
+  name: string;
+  cat: ExCat;
+  kind: ExKind;
+  createdAt: number;
+}
+
+export interface WorkSet {
+  kg?: number | null;
+  reps?: number | null;
+  sec?: number | null; // time exercises (plank, yoga)
+  min?: number | null; // cardio
+  km?: number | null;
+  done: boolean;
+}
+
+export interface Workout {
+  id?: number;
+  day: string; // YYYY-MM-DD
+  title: string;
+  entries: { ex: string; sets: WorkSet[]; target?: string; rest?: number }[]; // ex = "p:squats" (built-in) or "c:12" (her own); target = planned "3 × 10-12"
+  minutes: number | null;
+  feel: number | null; // 0 easy, 1 good, 2 hard
+  note: string;
+  createdAt: number;
+}
+
+export interface Routine {
+  id?: number;
+  name: string;
+  exs: string[];
+  createdAt: number;
+}
+
+export interface BodyLog {
+  day: string;
+  weight: number | null;
+  waist: number | null;
+  hips?: number | null;
+  chest?: number | null;
+  arm?: number | null;
+  thigh?: number | null;
+}
+
+export interface FoodLog {
+  id?: number;
+  day: string;
+  meal: "breakfast" | "lunch" | "snacks" | "dinner";
+  food: string; // "f:roti..." (table) or "c:12" (her own)
+  servings: number;
+  photo?: Blob; // her plate (small copy, stays on the phone)
+  note?: string; // how much she ate, in her words
+  createdAt: number;
+}
+
+/** A food she added from a packet label (same 15 numbers as the food table). */
+export interface CustomFood {
+  id?: number;
+  name: string;
+  serving: string;
+  n: number[];
+  createdAt: number;
+}
+
+/** One row per day: water glasses, supplements taken, pain areas today. */
+export interface FitDay {
+  day: string;
+  water: number;
+  supps: string[];
+  pain: string[];
+  extra: string[]; // exercises added to today's planned workout
+  phaseNormal?: boolean; // "I feel fine" — normal plan on period / pre-period days
+  check?: import("./fit/trainer").Check; // trainer check-in before training
+}
+
+export interface BizTask {
+  id?: number;
+  text: string;
+  done: boolean;
+  createdAt: number;
+}
+
+/** Money in or out of her business. */
+export interface BizMoney {
+  id?: number;
+  day: string;
+  kind: "in" | "out";
+  amount: number; // ₹
+  note: string;
+  createdAt: number;
+}
+
+export const db = new Dexie("sukhman-life") as Dexie & {
+  habits: EntityTable<Habit, "id">;
+  habitLogs: Table<HabitLog, [number, string]>;
+  journal: EntityTable<JournalEntry, "day">;
+  trips: EntityTable<Trip, "id">;
+  photos: EntityTable<Photo, "id">;
+  periodDays: EntityTable<PeriodDay, "day">;
+  pimples: EntityTable<Pimple, "id">;
+  supplies: EntityTable<Supply, "id">;
+  tripItems: EntityTable<TripItem, "id">;
+  news: EntityTable<NewsStory, "id">;
+  newsNotes: EntityTable<NewsNote, "id">;
+  exercises: EntityTable<Exercise, "id">;
+  workouts: EntityTable<Workout, "id">;
+  routines: EntityTable<Routine, "id">;
+  bodyLogs: EntityTable<BodyLog, "day">;
+  foodLogs: EntityTable<FoodLog, "id">;
+  customFoods: EntityTable<CustomFood, "id">;
+  fitDays: EntityTable<FitDay, "day">;
+  meta: EntityTable<{ key: string; value: unknown }, "key">;
+  bizTasks: EntityTable<BizTask, "id">;
+  bizMoney: EntityTable<BizMoney, "id">;
+};
+
+db.version(1).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+});
+
+db.version(2).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+});
+
+db.version(3).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+});
+
+db.version(4).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+});
+
+// meta: small settings the offline reminder (service worker) also needs to read.
+db.version(5).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+  meta: "key",
+});
+
+db.version(6).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+  meta: "key",
+  tripItems: "++id, tripId",
+});
+
+db.version(7).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+  meta: "key",
+  tripItems: "++id, tripId",
+  news: "id, day",
+  newsNotes: "++id, newsId, createdAt",
+});
+
+db.version(8).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+  meta: "key",
+  tripItems: "++id, tripId",
+  news: "id, day",
+  newsNotes: "++id, newsId, createdAt",
+  exercises: "++id",
+  workouts: "++id, day",
+  routines: "++id",
+  bodyLogs: "day",
+});
+
+db.version(9).stores({
+  habits: "++id, order",
+  habitLogs: "[habitId+day], habitId, day",
+  journal: "day",
+  trips: "++id, startDate, createdAt",
+  photos: "++id, tripId, takenAt",
+  periodDays: "day",
+  pimples: "++id, start",
+  supplies: "++id",
+  meta: "key",
+  tripItems: "++id, tripId",
+  news: "id, day",
+  newsNotes: "++id, newsId, createdAt",
+  exercises: "++id",
+  workouts: "++id, day",
+  routines: "++id",
+  bodyLogs: "day",
+  foodLogs: "++id, day",
+  customFoods: "++id",
+  fitDays: "day",
+});
+
+db.version(10).stores({
+  bizTasks: "++id, done",
+  bizMoney: "++id, day",
+});
+
+export function emptyJournal(day: string): JournalEntry {
+  return {
+    day,
+    mood: null,
+    tasks: ["", "", ""],
+    tasksDone: [false, false, false],
+    night: "",
+    gratitude: ["", "", ""],
+    updatedAt: Date.now(),
+  };
+}
