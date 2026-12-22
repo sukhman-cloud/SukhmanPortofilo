@@ -23,6 +23,9 @@ import {
   type ExInfo,
   type HistoryKind,
 } from "@/lib/workout";
+import ConsultCard from "@/components/fit/ConsultCard";
+import WeekCard from "@/components/fit/WeekCard";
+import TestCard from "@/components/fit/TestCard";
 import Icon from "@/components/Icon";
 import PageHeader, { SectionTitle } from "@/components/PageHeader";
 import ExercisePicker from "@/components/workout/ExercisePicker";
@@ -85,13 +88,20 @@ export default function WorkoutPage() {
           <Link href="/workout/setup" className="btn">{F.setupStart}</Link>
         </section>
       )}
-      {!needsProfile && tab === "today" && <TodayTab today={today} workouts={workouts} map={map} fit={fit} />}
+      {!needsProfile && tab === "today" && (
+        <>
+          <TodayTab today={today} workouts={workouts} map={map} fit={fit} />
+          <TestCard today={today} onlyIfDue />
+        </>
+      )}
       {!needsProfile && tab === "plan" && <PlanTab today={today} fit={fit} map={map} />}
       {tab === "exercises" && <LibraryTab profile={fit.profile} />}
       {!needsProfile && tab === "food" && <FoodTab today={today} profile={fit.profile!} targets={fit.targets!} />}
       {!needsProfile && tab === "body" && <BodyTab today={today} profile={fit.profile!} targets={fit.targets!} />}
       {tab === "history" && (
         <>
+          {fit.ready && fit.profile && <WeekCard workouts={workouts} today={today} planned={fit.profile.days} />}
+          <TestCard today={today} />
           <HistoryTab workouts={workouts} map={map} />
           <ProgressTab today={today} workouts={workouts} map={map} />
         </>
@@ -179,6 +189,8 @@ function TodayTab({ today, workouts, map, fit }: { today: string; workouts: Work
           <Sources list={SOURCES.cycle} />
         </section>
       )}
+
+      <ConsultCard profile={profile} />
 
       {day.type !== "rest" && <TrainerCard today={today} fit={fit} />}
 

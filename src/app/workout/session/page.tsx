@@ -12,6 +12,7 @@ import ExercisePicker from "@/components/workout/ExercisePicker";
 import { Filter } from "@/components/trip/ui";
 import { LIB, burned, type FitProfile } from "@/lib/fit/plan";
 import { coachTip } from "@/lib/fit/coach";
+import { nextRung } from "@/lib/fit/ladder";
 import { ART } from "@/lib/fit/poses";
 import { MovingFigure } from "@/components/fit/Figure";
 
@@ -146,7 +147,8 @@ function Session() {
                 {e.target && <p className="text-xs font-medium text-accent">{e.target}{e.rest ? ` · ${t.fit.restS(e.rest)}` : ""}</p>}
                 <p className="text-xs text-muted">{last ? W.lastTime(entryText(info.kind, last)) : W.cats[info.cat]}</p>
                 {(() => {
-                  const tip = coachTip(info.kind, last, e.target);
+                  const up = profile ? nextRung(e.ex, profile.equip) : undefined;
+                  const tip = coachTip(info.kind, last, e.target, !(LIB.get(e.ex)?.equip.length), t.fit.coach, up ? up.name : up === null ? null : undefined);
                   return tip ? <p className="mt-1 flex gap-1.5 text-xs text-ink"><Icon name="sparkle" size={12} className="mt-0.5 shrink-0 text-accent" />{tip}</p> : null;
                 })()}
               </div>
@@ -159,7 +161,7 @@ function Session() {
               </button>
             </div>
 
-            <SetTable kind={info.kind} sets={e.sets} name={info.name} onSet={(si, p) => setSet(ei, si, p)} onRemove={(si) => setEntries(w.entries.map((x, i) => (i !== ei ? x : { ...x, sets: x.sets.filter((_, j) => j !== si) })))} />
+            <SetTable kind={info.kind} bodyweight={!(LIB.get(e.ex)?.equip.length)} sets={e.sets} name={info.name} onSet={(si, p) => setSet(ei, si, p)} onRemove={(si) => setEntries(w.entries.map((x, i) => (i !== ei ? x : { ...x, sets: x.sets.filter((_, j) => j !== si) })))} />
 
             <button
               onClick={() => {
@@ -256,6 +258,7 @@ function Num({ value, onChange, label, decimal }: { value: number | null | undef
 }
 
 function SetTable({
+  bodyweight,
   kind,
   sets,
   name,
@@ -263,6 +266,7 @@ function SetTable({
   onRemove,
 }: {
   kind: ExKind;
+  bodyweight: boolean;
   sets: WorkSet[];
   name: string;
   onSet: (i: number, p: Partial<WorkSet>) => void;
@@ -270,22 +274,25 @@ function SetTable({
 }) {
   const { t } = useT();
   const W = t.workout;
-  const cols = kind === "reps" ? [W.kg, W.reps] : kind === "time" ? [W.min, W.sec] : [W.min, W.km];
+  // Bodyweight moves have no weight to log, so we don't ask for one.
+  const noKg = kind === "reps" && bodyweight;
+  const cols = kind === "reps" ? (noKg ? [W.reps, ""] : [W.kg, W.reps]) : kind === "time" ? [W.min, W.sec] : [W.min, W.km];
+  const grid = noKg ? "grid-cols-[2rem_1fr_2.25rem_1.5rem]" : "grid-cols-[2rem_1fr_1fr_2.25rem_1.5rem]";
   return (
     <div className="space-y-1.5">
-      <div className="grid grid-cols-[2rem_1fr_1fr_2.25rem_1.5rem] items-center gap-2 text-[10px] font-medium tracking-wide text-faint uppercase">
+      <div className={`grid ${grid} items-center gap-2 text-[10px] font-medium tracking-wide text-faint uppercase`}>
         <span>{W.set}</span>
         <span className="text-center">{cols[0]}</span>
-        <span className="text-center">{cols[1]}</span>
+        {!noKg && <span className="text-center">{cols[1]}</span>}
         <span />
         <span />
       </div>
       {sets.map((s, i) => (
-        <div key={i} className={`grid grid-cols-[2rem_1fr_1fr_2.25rem_1.5rem] items-center gap-2 ${s.done ? "opacity-70" : ""}`}>
+        <div key={i} className={`grid ${grid} items-center gap-2 ${s.done ? "opacity-70" : ""}`}>
           <span className="text-sm text-muted">{i + 1}</span>
           {kind === "reps" && (
             <>
-              <Num decimal value={s.kg} label={`${name} ${W.set} ${i + 1} ${W.kg}`} onChange={(v) => onSet(i, { kg: v })} />
+              {!noKg && <Num decimal value={s.kg} label={`${name} ${W.set} ${i + 1} ${W.kg}`} onChange={(v) => onSet(i, { kg: v })} />}
               <Num value={s.reps} label={`${name} ${W.set} ${i + 1} ${W.reps}`} onChange={(v) => onSet(i, { reps: v })} />
             </>
           )}
@@ -314,6 +321,28 @@ function SetTable({
           </button>
         </div>
       ))}
+      {/* Reps in reserve on the last set. With bodyweight there is no kg to add, so this
+          is the signal the progression engine uses to decide "harder version next time". */}
+      {kind === "reps" && sets.some((s) => s.done) && (
+        <div className="pt-1">
+          <p className="text-[11px] text-muted">{W.rirQ}</p>
+          <div className="mt-1.5 flex gap-1.5">
+            {[0, 1, 2, 3].map((v) => {
+              const li = sets.length - 1;
+              const on = sets[li]?.rir === v;
+              return (
+                <button
+                  key={v}
+                  onClick={() => onSet(li, { rir: on ? null : v })}
+                  className={`h-10 flex-1 rounded-lg border text-sm transition ${on ? "border-accent bg-accent-soft font-semibold" : "border-line text-muted"}`}
+                >
+                  {v === 3 ? "3+" : v}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

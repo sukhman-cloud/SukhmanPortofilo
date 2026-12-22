@@ -13,7 +13,7 @@ const ITEMS = [
   { href: "/travel", key: "travel", icon: "camera" },
   { href: "/more", key: "more", icon: "grid" },
 ];
-const MORE = ["/more", "/business", "/news", "/workout", "/settings"];
+const MORE = ["/more", "/business", "/growth", "/news", "/workout", "/settings"];
 
 export default function BottomNav() {
   const path = usePathname();

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
+import type { FitTest } from "./fit/test";
 
 // Everything is stored ONLY inside this browser on this device (IndexedDB).
 // Nothing is ever sent to a server.
@@ -10,6 +11,18 @@ export interface Habit {
   order: number;
   archived: boolean;
   createdAt: number;
+  /** Days a week that count as a good week (1-7, default 7). A quantity goal, not pass/fail. */
+  target?: number;
+  /**
+   * The if-then plan. Gollwitzer & Sheeran's meta-analysis (94 tests, 8,000+ people) found
+   * naming the exact cue, time and action raises goal attainment by d = 0.65 over intention alone,
+   * and a separate coping plan ("if I'm too tired, then...") carries most of the rest.
+   */
+  cue?: string; // index into t.habit.cues, or free text
+  at?: string; // "06:30"
+  cope?: string; // index into t.habit.copes, or free text
+  /** Local reminder at `at`. Never fires because she missed something. */
+  remind?: boolean;
 }
 
 export interface HabitLog {
@@ -139,6 +152,12 @@ export interface WorkSet {
   min?: number | null; // cardio
   km?: number | null;
   done: boolean;
+  /**
+   * Reps in reserve: how many more she could have done on this set.
+   * This is what makes progression work without weights — with bodyweight there is no
+   * kg to add, so "could you have done 3 more?" is the signal that it is time to move up.
+   */
+  rir?: number | null;
 }
 
 export interface Workout {
@@ -239,6 +258,7 @@ export const db = new Dexie("sukhman-life") as Dexie & {
   meta: EntityTable<{ key: string; value: unknown }, "key">;
   bizTasks: EntityTable<BizTask, "id">;
   bizMoney: EntityTable<BizMoney, "id">;
+  fitTests: EntityTable<FitTest, "day">;
 };
 
 db.version(1).stores({
@@ -365,6 +385,13 @@ db.version(10).stores({
   bizTasks: "++id, done",
   bizMoney: "++id, day",
 });
+
+// Fitness Test Day — the trainer's assessment battery, one row per test day.
+db.version(11).stores({
+  fitTests: "day",
+});
+
+export type { FitTest };
 
 export function emptyJournal(day: string): JournalEntry {
   return {

@@ -12,6 +12,8 @@ import { entryText, sessionValue, valueText } from "@/lib/workout";
 import { shortDay } from "@/lib/date";
 import Icon from "@/components/Icon";
 import { SectionTitle } from "@/components/PageHeader";
+import { exKey } from "@/lib/fit/plan";
+import { nextRung, prevRung, rungOf } from "@/lib/fit/ladder";
 import Figure, { MovingFigure, fitBox } from "@/components/fit/Figure";
 import { ART, type ExerciseArt } from "@/lib/fit/poses";
 import { patchFitDay, emptyFitDay } from "@/components/fit/useFit";
@@ -164,6 +166,43 @@ function ExercisePage() {
 
       <List title={F.formTips} items={e.tips} icon="check" />
       <List title={F.mistakes} items={e.mistakes} icon="x" tone="text-danger" />
+
+      {(() => {
+        const r = rungOf(key);
+        if (!r) return null;
+        const have = profile?.equip ?? [];
+        const up = nextRung(key, have);
+        const down = prevRung(key, have);
+        const L = F.ladder;
+        return (
+          <section>
+            <SectionTitle>{L.title}</SectionTitle>
+            <div className="card space-y-3">
+              <p className="text-xs text-muted">{L.where(r.step, r.total)}</p>
+              <ol className="space-y-1.5">
+                {r.names.map((n, i) => {
+                  const here = i + 1 === r.step;
+                  return (
+                    <li key={n} className="flex items-center gap-2.5">
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${here ? "bg-ink text-white" : "bg-bg text-faint"}`}>{i + 1}</span>
+                      {here ? (
+                        <span className="text-sm font-semibold">{n}</span>
+                      ) : (
+                        <Link href={`/workout/exercise?key=${exKey(n)}`} className="text-sm text-muted">{n}</Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="space-y-1.5 border-t border-line pt-3 text-sm leading-relaxed">
+                {up ? <p><span className="font-medium">{L.up}:</span> {up.name}</p> : <p className="text-muted">{L.atTop}</p>}
+                {down && <p><span className="font-medium">{L.down}:</span> {down.name}</p>}
+              </div>
+              <p className="text-[11px] leading-relaxed text-faint">{L.note}</p>
+            </div>
+          </section>
+        );
+      })()}
 
       <section>
         <SectionTitle>{F.safety}</SectionTitle>

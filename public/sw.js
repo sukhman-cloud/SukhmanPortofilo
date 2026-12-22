@@ -1,7 +1,7 @@
 // Offline support: keeps the app's own pages and code on the phone.
 // It never touches personal data (that lives in IndexedDB) and never talks to other websites.
-const CACHE = "sukhman-v7";
-const PAGES = ["/", "/habits", "/journal", "/cycle", "/travel", "/travel/trip", "/news", "/news/story", "/workout", "/workout/session", "/workout/setup", "/workout/exercise", "/workout/food", "/workout/nutrient", "/business", "/business/lesson", "/business/idea", "/business/platform", "/more", "/settings"];
+const CACHE = "sukhman-v9";
+const PAGES = ["/", "/habits", "/journal", "/cycle", "/travel", "/travel/trip", "/news", "/news/story", "/workout", "/workout/session", "/workout/setup", "/workout/consult", "/workout/test", "/workout/exercise", "/workout/food", "/workout/nutrient", "/business", "/business/lesson", "/business/idea", "/business/platform", "/growth", "/growth/lesson", "/more", "/settings"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -120,18 +120,92 @@ async function checkReminder() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Habit reminders. One per habit, at the time she chose, only if it isn't ticked
+// yet. Never fires because she missed a day — Silverman & Barasch (JCR 2023) found
+// nudges that point at a broken streak typically don't work and can make it worse.
+// ---------------------------------------------------------------------------
+const HABIT_TEXT = {
+  en: { body: (name, cue) => (cue ? `After ${cue} — ${name}` : name) },
+  pa: { body: (name, cue) => (cue ? `${cue} ton baad — ${name}` : name) },
+  hi: { body: (name, cue) => (cue ? `${cue} ke baad — ${name}` : name) },
+};
+
+function openHabitDb() {
+  return new Promise((resolve) => {
+    const req = indexedDB.open("sukhman-life");
+    req.onupgradeneeded = () => req.transaction.abort();
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      const ok = ["meta", "habits", "habitLogs"].every((n) => db.objectStoreNames.contains(n));
+      if (!ok) { db.close(); resolve(null); } else resolve(db);
+    };
+  });
+}
+
+async function checkHabits() {
+  const db = await openHabitDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(["habits", "habitLogs", "meta"], "readonly");
+    const [habits, logs, reminder, sent] = await Promise.all([
+      all(tx.objectStore("habits")),
+      all(tx.objectStore("habitLogs")),
+      get(tx.objectStore("meta"), "reminder"),
+      get(tx.objectStore("meta"), "habitNotified"),
+    ]);
+    const lang = (reminder && reminder.value && reminder.value.lang) || "en";
+    const t = HABIT_TEXT[lang] || HABIT_TEXT.en;
+    const today = keyOf(new Date());
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const doneToday = new Set(logs.filter((l) => l.day === today).map((l) => l.habitId));
+    const already = (sent && sent.value && sent.value[today]) || [];
+    const fired = already.slice();
+
+    // Quiet hours and a hard cap, so the phone never nags.
+    if (now.getHours() < 6 || now.getHours() >= 22) return;
+    for (const h of habits) {
+      if (fired.length >= 3) break; // at most 3 habit reminders a day, all modules considered
+      if (h.archived || !h.remind || !h.at) continue;
+      if (doneToday.has(h.id) || already.includes(h.id)) continue;
+      const [hh, mm] = String(h.at).split(":").map(Number);
+      const due = hh * 60 + mm;
+      if (mins < due || mins > due + 180) continue; // only within 3 hours of her time
+      await self.registration.showNotification(h.name, {
+        body: t.body(h.name, h.cue),
+        tag: "habit-" + h.id,
+        icon: "/pwa-icon/192",
+        badge: "/pwa-icon/192",
+        data: { url: "/habits" },
+      });
+      fired.push(h.id);
+    }
+    if (fired.length !== already.length) {
+      const w = db.transaction("meta", "readwrite");
+      w.objectStore("meta").put({ key: "habitNotified", value: { [today]: fired } });
+    }
+  } finally {
+    setTimeout(() => db.close(), 500);
+  }
+}
+
+const checkAll = () => Promise.all([checkReminder().catch(() => {}), checkHabits().catch(() => {})]);
+
 self.addEventListener("periodicsync", (event) => {
-  if (event.tag === "cycle-reminder") event.waitUntil(checkReminder());
+  if (event.tag === "cycle-reminder" || event.tag === "habit-reminder") event.waitUntil(checkAll());
 });
 self.addEventListener("message", (event) => {
-  if (event.data === "check-reminder") event.waitUntil(checkReminder());
+  if (event.data === "check-reminder") event.waitUntil(checkAll());
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/cycle";
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then((list) => {
       const c = list.find((x) => "focus" in x);
-      return c ? c.focus().then(() => c.navigate("/cycle")) : self.clients.openWindow("/cycle");
+      return c ? c.focus().then(() => c.navigate(url)) : self.clients.openWindow(url);
     }),
   );
 });

@@ -6,6 +6,7 @@ import { db, emptyJournal, type JournalEntry } from "@/lib/db";
 import { addDays, prettyDay, shortDay } from "@/lib/date";
 import { useToday } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
+import DateField from "@/components/DateField";
 import Icon from "@/components/Icon";
 import PageHeader, { SectionTitle } from "@/components/PageHeader";
 
@@ -54,7 +55,9 @@ export default function JournalPage() {
         <button onClick={() => setDay(addDays(day, -1))} className="btn btn-secondary w-11 px-0!" aria-label="Pichhla din">
           <Icon name="chevron-left" size={18} />
         </button>
-        <input type="date" className="field h-11 text-center" value={day} max={today} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} />
+        {/* Chrome shows a native date box in ITS language — 12/22/2026 for an Indian user.
+            So we draw our own label and keep the real input on top, invisible but tappable. */}
+        <DateField value={day} max={today} onChange={setDay} className="flex-1" />
         <button onClick={() => setDay(addDays(day, 1))} disabled={isToday} className="btn btn-secondary w-11 px-0!" aria-label="Agla din">
           <Icon name="chevron-right" size={18} />
         </button>

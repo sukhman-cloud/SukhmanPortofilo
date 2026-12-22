@@ -7,11 +7,13 @@ import type { Source } from "@/lib/biz/types";
 import Icon from "@/components/Icon";
 import { SectionTitle } from "@/components/PageHeader";
 
-export function useBizList(key: "bizLessons" | "bizSaved") {
+type ListKey = "bizLessons" | "bizSaved" | "growthLessons";
+
+export function useBizList(key: ListKey) {
   return useLiveQuery(async () => ((await db.meta.get(key))?.value as string[] | undefined) ?? []) ?? [];
 }
 
-export async function toggleBizList(key: "bizLessons" | "bizSaved", id: string, on?: boolean) {
+export async function toggleBizList(key: ListKey, id: string, on?: boolean) {
   const cur = ((await db.meta.get(key))?.value as string[] | undefined) ?? [];
   const want = on ?? !cur.includes(id);
   await db.meta.put({ key, value: want ? [...new Set([...cur, id])] : cur.filter((x) => x !== id) });

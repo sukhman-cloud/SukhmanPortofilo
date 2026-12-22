@@ -56,6 +56,19 @@ export function bmi(p: FitProfile) {
   return { value: Math.round(v * 10) / 10, band } as const;
 }
 
+/**
+ * Waist-to-height ratio. The one number she can measure at home that beats BMI for
+ * central fat, and the only one here with a published, self-measurement-friendly band.
+ * NICE NG246 (2025): 0.4-0.49 healthy, 0.5-0.59 increased central adiposity, 0.6+ high.
+ * Public message: "keep your waist to less than half your height".
+ */
+export function whtr(waistCm: number | null | undefined, heightCm: number) {
+  if (!waistCm || !heightCm) return null;
+  const v = waistCm / heightCm;
+  const band = v < 0.4 ? "low" : v < 0.5 ? "healthy" : v < 0.6 ? "raised" : "high";
+  return { value: Math.round(v * 100) / 100, band } as const;
+}
+
 /** Mifflin-St Jeor (women). */
 export const bmr = (p: FitProfile) => Math.round(10 * p.weight + 6.25 * p.height - 5 * p.age - 161);
 

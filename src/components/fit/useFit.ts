@@ -21,6 +21,7 @@ import {
 } from "@/lib/fit/plan";
 import { LIBRARY, type Pain } from "@/lib/fit/exercises";
 import { applyTrainer, trainer, type TrainerResult, type When } from "@/lib/fit/trainer";
+import { EMPTY_INTAKE, applyLimits, limitsOf, type Intake } from "@/lib/fit/intake";
 
 export const emptyFitDay = (day: string): FitDay => ({ day, water: 0, supps: [], pain: [], extra: [] });
 
@@ -57,8 +58,9 @@ export function useFit(today: string | null) {
   const fitDay = useLiveQuery(async () => (today ? ((await db.fitDays.get(today)) ?? emptyFitDay(today)) : null), [today]);
   const workouts = useLiveQuery(() => db.workouts.toArray());
   const checks = useLiveQuery(() => db.fitDays.filter((d) => !!d.check).toArray());
+  const intake = useLiveQuery(async () => ((await db.meta.get("fitIntake"))?.value as Intake | undefined) ?? EMPTY_INTAKE);
 
-  const ready = profile !== undefined && plan !== undefined && periodDays !== undefined && !!fitDay && fitDay.day === today && !!today && !!workouts && !!checks;
+  const ready = intake !== undefined && profile !== undefined && plan !== undefined && periodDays !== undefined && !!fitDay && fitDay.day === today && !!today && !!workouts && !!checks;
   if (!ready) return { ready: false as const };
 
   const stats = cycleStats(periodDays, today);
@@ -72,6 +74,11 @@ export function useFit(today: string | null) {
   if (profile && plan) {
     const base = plan.days[weekday] ?? buildDay("rest", profile, 1);
     todayPlan = swapForPain(fitDay?.phaseNormal ? base : adjustForPhase(base, phase, profile), (fitDay?.pain ?? []) as Pain[], profile);
+    // The consultation's safety limits are applied to the real session, not just shown as text.
+    if (intake && profile) {
+      const lim = limitsOf(intake, profile);
+      todayPlan = applyLimits(todayPlan, buildDay("yoga", profile, weekday), lim, profile.level);
+    }
     for (const k of fitDay?.extra ?? []) {
       const e = LIB.get(k);
       if (e && !todayPlan.main.some((i) => i.key === k)) todayPlan = { ...todayPlan, main: [...todayPlan.main, { key: k, ...dose(e, profile) }] };

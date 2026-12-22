@@ -8,8 +8,9 @@ import { diffDays } from "@/lib/cycle";
 import { useT } from "@/lib/i18n";
 import { SOURCES } from "@/lib/fit/sources";
 import Sources from "./Sources";
-import { bmi, bmr, buildWeek, goalsOf, tdee, type FitProfile, type Targets } from "@/lib/fit/plan";
+import { bmi, bmr, buildWeek, goalsOf, tdee, whtr, type FitProfile, type Targets } from "@/lib/fit/plan";
 import { monthlyReview, type Review } from "@/lib/fit/review";
+import DateField from "@/components/DateField";
 import Icon from "@/components/Icon";
 import { SectionTitle } from "@/components/PageHeader";
 import { totalsOf } from "./food";
@@ -59,6 +60,8 @@ export default function BodyTab({ today, profile, targets: tg }: { today: string
   }, [day, cur?.weight, cur?.waist, cur?.hips, cur?.chest, cur?.arm, cur?.thigh]);
 
   const b = bmi(profile);
+  const waists = logs.filter((l) => l.waist);
+  const wh = whtr(waists[waists.length - 1]?.waist, profile.height);
   const weights = logs.filter((l) => l.weight);
   const latestW = weights[weights.length - 1]?.weight ?? profile.weight;
   const lastReview = reviews[reviews.length - 1];
@@ -111,6 +114,8 @@ export default function BodyTab({ today, profile, targets: tg }: { today: string
         <SectionTitle>{F.bodyStats}</SectionTitle>
         <div className="card grid grid-cols-2 gap-3">
           <Stat label={F.bmi} value={String(b.value)} sub={F.bmiBands[b.band]} />
+          {/* Waist-to-height: the home measurement with the clearest published bands. */}
+          <Stat label={F.whtr} value={wh ? wh.value.toFixed(2) : "—"} sub={wh ? F.whtrBands[wh.band] : F.whtrNone} />
           <Stat label={F.bmr} value={`${bmr(profile)} kcal`} />
           <Stat label={F.tdee} value={`${tdee(profile)} kcal`} />
           <Stat label={F.target} value={`${tg.kcal} kcal`} sub={goalsOf(profile).map((g) => F.goals[g]).join(" + ")} />
@@ -118,6 +123,7 @@ export default function BodyTab({ today, profile, targets: tg }: { today: string
           <Stat label={F.waterTarget} value={`${(tg.waterMl / 1000).toFixed(2).replace(/0$/, "")} L`} />
         </div>
         <p className="mt-2 px-1 text-[11px] text-faint">{F.bmiNote}</p>
+        <p className="mt-1 px-1 text-[11px] text-faint">{F.whtrNote}</p>
         <div className="mt-1 px-1"><Sources list={SOURCES.plan} /></div>
       </section>
 
@@ -162,7 +168,7 @@ export default function BodyTab({ today, profile, targets: tg }: { today: string
       <form onSubmit={save} className="card space-y-3">
         <div className="flex items-center justify-between gap-2">
           <p className="section-title">{F.measure}</p>
-          <input type="date" className="field w-auto! py-1.5! text-sm" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Date" />
+          <DateField value={day} max={today} onChange={setDay} className="w-auto! shrink-0 px-3!" />
         </div>
         <div className="grid grid-cols-3 gap-2">
           {FIELDS.map((f) => (

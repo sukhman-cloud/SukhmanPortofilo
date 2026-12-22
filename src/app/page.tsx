@@ -11,6 +11,7 @@ import { cycleStats, cycleStatus } from "@/lib/cycle";
 import { computeInsights } from "@/lib/insights";
 import { useToday } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
+import BounceBack from "@/components/BounceBack";
 import HabitRow from "@/components/HabitRow";
 import Icon from "@/components/Icon";
 import PageHeader, { SectionTitle } from "@/components/PageHeader";
@@ -49,6 +50,8 @@ export default function Today() {
         <Stat label={t.today.mood} value={mood} />
         <Stat label={t.today.gratitude} value={`${gratitude}/3`} bar={gratitude / 3} />
       </section>
+
+      <BounceBack today={today} />
 
       <Link href="/cycle" className={`card flex items-center gap-3 p-3.5! ${soon ? "border-period/40 bg-period-soft/40" : ""}`}>
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-period-soft text-period"><Icon name="cycle" size={18} /></span>

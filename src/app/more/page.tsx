@@ -9,6 +9,7 @@ export default function MorePage() {
   const { t } = useT();
   const items = [
     { href: "/business", icon: "briefcase", title: t.biz.title, sub: t.biz.more },
+    { href: "/growth", icon: "star", title: t.growth.title, sub: t.growth.sub },
     { href: "/workout", icon: "dumbbell", title: t.workout.title, sub: t.more.workout },
     { href: "/news", icon: "news", title: t.news.title, sub: t.more.news },
     { href: "/settings", icon: "settings", title: t.nav.settings, sub: t.more.settings },

@@ -78,7 +78,9 @@ const has = (text: string, key: string) => new RegExp(`(^| )${key.replace(/[.*+?
 /** The serving of a food in the table, e.g. "1 katori (150 g)" → count 1, unit katori, grams 150. */
 function servingOf(f: Food): { count: number; unit: Unit | null; amount: number | null } {
   const s = f.serving.toLowerCase();
-  const count = Number(s.match(/^(\d+(?:\.\d+)?)/)?.[1] ?? 1);
+  // A serving written as a bare weight ("10 g", "30 ml") is ONE portion of that weight —
+  // not ten. Only a leading number followed by a countable thing ("2 roti") is a count.
+  const count = /^\d+(?:\.\d+)?\s*(g|ml)\b/.test(s) ? 1 : Number(s.match(/^(\d+(?:\.\d+)?)/)?.[1] ?? 1);
   const amount = Number(s.match(/(\d+)\s*(g|ml)\b/)?.[1] ?? NaN);
   let unit: Unit | null = null;
   for (const [w, u] of Object.entries(UNITS)) if (has(norm(s.replace(/\(.*\)/, "")), w)) { unit = u; break; }

@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type Habit } from "@/lib/db";
-import { addDays, dayKey, fromKey, monthName, streak } from "@/lib/date";
+import { addDays, dayKey, fromKey, habitChain, monthName } from "@/lib/date";
+import HabitPlan, { planLine } from "./HabitPlan";
 import Icon from "./Icon";
 import { useT } from "@/lib/i18n";
 
@@ -14,9 +15,12 @@ export default function HabitRow({ habit, today, expandable = false }: { habit: 
   const days = useMemo(() => new Set((logs ?? []).map((l) => l.day)), [logs]);
   const [open, setOpen] = useState(false);
   const done = days.has(today);
-  const s = streak(days, today);
+  const chain = habitChain(days, today);
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const weekCount = last7.filter((d) => days.has(d)).length;
+  const target = habit.target ?? 7;
+  const weekMet = weekCount >= target;
+  const plan = planLine(habit, t.habit);
 
   async function toggle(day: string) {
     if (day > today) return;
@@ -44,25 +48,58 @@ export default function HabitRow({ habit, today, expandable = false }: { habit: 
         <button onClick={() => expandable && setOpen(!open)} className="min-w-0 flex-1 text-left">
           <span className="block truncate font-medium">{habit.name}</span>
           <span className="mt-0.5 block text-xs text-muted">
-            {s > 0 ? t.habit.streak(s) : t.habit.startStreak} · {t.habit.thisWeek(weekCount)}
+            {/* Never a zero: a paused habit shows everything she has already done. */}
+            {chain.lifetime === 0
+              ? t.habit.startStreak
+              : chain.paused
+                ? t.habit.doneTimes(chain.lifetime)
+                : t.habit.streak(chain.count)}
+            {" · "}
+            <span className={weekMet ? "text-accent" : ""}>{t.habit.weekOf(weekCount, target)}</span>
           </span>
         </button>
         <button
           onClick={() => toggle(today)}
           aria-label={done ? "Untick" : "Tick"}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition ${done ? "border-accent bg-accent text-white" : "border-line text-transparent hover:text-faint"}`}
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition ${done ? "border-accent bg-accent text-white" : "border-line text-faint/50 hover:text-faint"}`}
         >
           <Icon name="check" size={18} strokeWidth={2.2} />
         </button>
       </div>
       <div className="mt-3 flex gap-1">
         {last7.map((d) => (
-          <span key={d} className={`h-1 flex-1 rounded-full ${days.has(d) ? "bg-accent" : "bg-line"}`} />
+          <span
+            key={d}
+            className={`h-1 flex-1 rounded-full ${
+              days.has(d) ? "bg-accent" : chain.graceDays.includes(d) ? "bg-accent/30" : "bg-line"
+            }`}
+          />
         ))}
       </div>
+      {/* One miss is carried, not punished. Two in a row only ever offers to move the time. */}
+      {/* Her own plan sentence, so the cue is what she sees — not just the habit name. */}
+      {plan && <p className="mt-2 text-[11px] text-faint">{plan}</p>}
+      {chain.grace > 0 && !chain.paused && <p className="mt-2 text-[11px] text-muted">{t.habit.carried}</p>}
+      {chain.paused && chain.lifetime > 0 && <p className="mt-2 text-[11px] text-muted">{t.habit.pausedHint}</p>}
       {open && (
         <div className="mt-4 border-t border-line pt-4">
           <MonthCalendar days={days} today={today} onToggle={toggle} />
+          <HabitPlan habit={habit} />
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="text-xs font-medium">{t.habit.weekGoal}</p>
+            <p className="mt-0.5 text-[11px] text-muted">{t.habit.weekGoalHint}</p>
+            <div className="mt-2 flex gap-1.5">
+              {[3, 4, 5, 6, 7].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => db.habits.update(id, { target: n })}
+                  className={`h-10 flex-1 rounded-lg border text-sm transition ${target === n ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line text-muted"}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
           <button onClick={remove} className="mt-4 inline-flex items-center gap-1.5 text-xs text-danger">
             <Icon name="trash" size={14} /> {t.habit.delete}
           </button>

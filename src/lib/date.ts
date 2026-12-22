@@ -57,3 +57,52 @@ export function streak(days: Set<string>, today: string = dayKey()): number {
   }
   return count;
 }
+
+export interface Chain {
+  /** Days actually done in the current run. Never shown as 0 while the run is alive. */
+  count: number;
+  /** Single days missed inside the run — the chain survived them. */
+  grace: number;
+  /** Two or more missed days in a row: the run has ended, but nothing is lost. */
+  paused: boolean;
+  /** Missed days in a row, counting back from yesterday. */
+  missed: number;
+  /** Every day ever ticked. This is the number we show instead of a zero. */
+  lifetime: number;
+  /** The grace day keys, so the week strip can draw them hollow instead of empty. */
+  graceDays: string[];
+}
+
+/**
+ * A forgiving chain. One missed day does NOT end it.
+ *
+ * Why: Gardner, Lally & Wardle (BJGP 2012) found that "missing the occasional opportunity to
+ * perform the behaviour did not seriously impair the habit formation process" — it is sustained
+ * inconsistency that stops a habit forming. And Silverman & Barasch (J Consumer Research 2023)
+ * found a visibly broken streak lowers what people do next, worse when they blame themselves,
+ * and less when the streak can be repaired. So: two missed days in a row pause the run, a single
+ * miss is carried, and we never print a zero.
+ */
+export function habitChain(days: Set<string>, today: string = dayKey()): Chain {
+  const lifetime = days.size;
+  let missed = 0;
+  // Only meaningful once she has ticked at least once; a brand-new habit has missed nothing.
+  if (lifetime > 0) for (let d = addDays(today, -1); !days.has(d) && missed < 400; d = addDays(d, -1)) missed++;
+
+  let cursor = days.has(today) ? today : addDays(today, -1);
+  let count = 0;
+  let grace = 0;
+  const graceDays: string[] = [];
+  for (let guard = 0; guard < 4000; guard++) {
+    if (days.has(cursor)) {
+      count++;
+    } else if (days.has(addDays(cursor, -1))) {
+      grace++; // a single miss between two done days: carry it
+      graceDays.push(cursor);
+    } else {
+      break;
+    }
+    cursor = addDays(cursor, -1);
+  }
+  return { count, grace, paused: count === 0, missed, lifetime, graceDays };
+}
