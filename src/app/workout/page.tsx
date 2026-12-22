@@ -32,6 +32,7 @@ import ExercisePicker from "@/components/workout/ExercisePicker";
 import { Filter, TabBar } from "@/components/trip/ui";
 import { useFit, patchFitDay } from "@/components/fit/useFit";
 import FoodTab, { useDayTotals } from "@/components/fit/food";
+import RecoveryTab from "@/components/fit/RecoveryTab";
 import BodyTab from "@/components/fit/body";
 import { LIB, allowed, buildWeek, burned, dose, exKey, goalsOf, phaseExercises, planMinutes, type DayPlan, type FitProfile, type PlanItem } from "@/lib/fit/plan";
 import { LIBRARY, type Pain } from "@/lib/fit/exercises";
@@ -39,8 +40,8 @@ import { SOURCES } from "@/lib/fit/sources";
 import Sources from "@/components/fit/Sources";
 import { ENERGIES, FUELS, SLEEPS, SORES, WHENS, type Check, type When } from "@/lib/fit/trainer";
 
-type Tab = "today" | "plan" | "exercises" | "food" | "body" | "history";
-const TABS: Tab[] = ["today", "plan", "exercises", "food", "body", "history"];
+type Tab = "today" | "plan" | "exercises" | "food" | "body" | "rest" | "history";
+const TABS: Tab[] = ["today", "plan", "exercises", "food", "body", "rest", "history"];
 
 export default function WorkoutPage() {
   const { t } = useT();
@@ -96,8 +97,9 @@ export default function WorkoutPage() {
       )}
       {!needsProfile && tab === "plan" && <PlanTab today={today} fit={fit} map={map} />}
       {tab === "exercises" && <LibraryTab profile={fit.profile} />}
-      {!needsProfile && tab === "food" && <FoodTab today={today} profile={fit.profile!} targets={fit.targets!} />}
+      {!needsProfile && tab === "food" && <FoodTab today={today} profile={fit.profile!} targets={fit.targets!} phase={fit.phase!} />}
       {!needsProfile && tab === "body" && <BodyTab today={today} profile={fit.profile!} targets={fit.targets!} />}
+      {tab === "rest" && <RecoveryTab today={today} workouts={workouts} />}
       {tab === "history" && (
         <>
           {fit.ready && fit.profile && <WeekCard workouts={workouts} today={today} planned={fit.profile.days} />}

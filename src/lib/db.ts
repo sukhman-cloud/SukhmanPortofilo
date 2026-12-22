@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { FitTest } from "./fit/test";
+import type { SleepLog } from "./fit/recovery";
 
 // Everything is stored ONLY inside this browser on this device (IndexedDB).
 // Nothing is ever sent to a server.
@@ -259,6 +260,7 @@ export const db = new Dexie("sukhman-life") as Dexie & {
   bizTasks: EntityTable<BizTask, "id">;
   bizMoney: EntityTable<BizMoney, "id">;
   fitTests: EntityTable<FitTest, "day">;
+  sleepLogs: EntityTable<SleepLog, "day">;
 };
 
 db.version(1).stores({
@@ -391,7 +393,12 @@ db.version(11).stores({
   fitTests: "day",
 });
 
-export type { FitTest };
+// Sleep & recovery — one row per morning she wakes up.
+db.version(12).stores({
+  sleepLogs: "day",
+});
+
+export type { FitTest, SleepLog };
 
 export function emptyJournal(day: string): JournalEntry {
   return {

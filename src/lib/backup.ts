@@ -22,7 +22,7 @@ type PhotoRecord = Omit<Photo, "image" | "thumb"> & {
 
 export async function exportBackup(): Promise<Blob> {
   const zip = new JSZip();
-  const [habits, habitLogs, journal, trips, photos, periodDays, pimples, supplies, items, news, newsNotes, exercises, workouts, routines, bodyLogs, foodLogs, customFoods, fitDays, fitTests, fitMeta, bizTasks, bizMoney] = await Promise.all([
+  const [habits, habitLogs, journal, trips, photos, periodDays, pimples, supplies, items, news, newsNotes, exercises, workouts, routines, bodyLogs, foodLogs, customFoods, fitDays, fitTests, sleepLogs, fitMeta, bizTasks, bizMoney] = await Promise.all([
     db.habits.toArray(),
     db.habitLogs.toArray(),
     db.journal.toArray(),
@@ -42,6 +42,7 @@ export async function exportBackup(): Promise<Blob> {
     db.customFoods.toArray(),
     db.fitDays.toArray(),
     db.fitTests.toArray(),
+    db.sleepLogs.toArray(),
     db.meta.bulkGet(["fitProfile", "fitPlan", "workoutGoal", "supplements", "fitReviews", "fitIntake", "bizPlan", "bizLessons", "bizSaved", "growthLessons"]),
     db.bizTasks.toArray(),
     db.bizMoney.toArray(),
@@ -75,7 +76,7 @@ export async function exportBackup(): Promise<Blob> {
   });
   zip.file(
     "data.json",
-    JSON.stringify({ app: "sukhman-life", version: 1, exportedAt: Date.now(), habits, habitLogs, journal, trips, periodDays, pimples, supplies, tripItems, news, newsNotes, exercises, workouts, routines, bodyLogs, foodLogs: foodOut, customFoods, fitDays, fitTests, fitMeta: fitMeta.filter(Boolean), bizTasks, bizMoney, photos: photoRecords, lock: getLock() }),
+    JSON.stringify({ app: "sukhman-life", version: 1, exportedAt: Date.now(), habits, habitLogs, journal, trips, periodDays, pimples, supplies, tripItems, news, newsNotes, exercises, workouts, routines, bodyLogs, foodLogs: foodOut, customFoods, fitDays, fitTests, sleepLogs, fitMeta: fitMeta.filter(Boolean), bizTasks, bizMoney, photos: photoRecords, lock: getLock() }),
   );
   return zip.generateAsync({ type: "blob", compression: "STORE" });
 }
@@ -133,8 +134,8 @@ export async function importBackup(file: Blob): Promise<{ lock: LockConfig | nul
     tripItems.push({ ...rest, image, thumb });
   }
 
-  await db.transaction("rw", [db.habits, db.habitLogs, db.journal, db.trips, db.photos, db.periodDays, db.pimples, db.supplies, db.tripItems, db.news, db.newsNotes, db.exercises, db.workouts, db.routines, db.bodyLogs, db.foodLogs, db.customFoods, db.fitDays, db.fitTests, db.meta, db.bizTasks, db.bizMoney], async () => {
-    await Promise.all([db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.trips.clear(), db.photos.clear(), db.periodDays.clear(), db.pimples.clear(), db.supplies.clear(), db.tripItems.clear(), db.news.clear(), db.newsNotes.clear(), db.exercises.clear(), db.workouts.clear(), db.routines.clear(), db.bodyLogs.clear(), db.foodLogs.clear(), db.customFoods.clear(), db.fitDays.clear(), db.fitTests.clear(), db.bizTasks.clear(), db.bizMoney.clear()]);
+  await db.transaction("rw", [db.habits, db.habitLogs, db.journal, db.trips, db.photos, db.periodDays, db.pimples, db.supplies, db.tripItems, db.news, db.newsNotes, db.exercises, db.workouts, db.routines, db.bodyLogs, db.foodLogs, db.customFoods, db.fitDays, db.fitTests, db.sleepLogs, db.meta, db.bizTasks, db.bizMoney], async () => {
+    await Promise.all([db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.trips.clear(), db.photos.clear(), db.periodDays.clear(), db.pimples.clear(), db.supplies.clear(), db.tripItems.clear(), db.news.clear(), db.newsNotes.clear(), db.exercises.clear(), db.workouts.clear(), db.routines.clear(), db.bodyLogs.clear(), db.foodLogs.clear(), db.customFoods.clear(), db.fitDays.clear(), db.fitTests.clear(), db.sleepLogs.clear(), db.bizTasks.clear(), db.bizMoney.clear()]);
     await db.habits.bulkPut(data.habits);
     await db.habitLogs.bulkPut(data.habitLogs);
     await db.journal.bulkPut(data.journal);
@@ -156,6 +157,7 @@ export async function importBackup(file: Blob): Promise<{ lock: LockConfig | nul
     await db.customFoods.bulkPut(data.customFoods ?? []);
     await db.fitDays.bulkPut(data.fitDays ?? []);
     await db.fitTests.bulkPut(data.fitTests ?? []);
+    await db.sleepLogs.bulkPut(data.sleepLogs ?? []);
     await db.meta.bulkPut(data.fitMeta ?? []);
   });
   return { lock: data.lock?.password?.hash ? (data.lock as LockConfig) : null };

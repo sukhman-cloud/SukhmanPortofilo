@@ -75,7 +75,7 @@ export default function MealWriter({ day, diet, dayKcal }: { day: string; diet: 
       />
       {!items && (
         <button className="btn w-full" disabled={text.trim().length < 2} onClick={() => setItems(parseMeal(text))}>
-          <Icon name="sparkle" size={16} /> {W.check}
+          <Icon name="clipboard" size={16} /> {W.check}
         </button>
       )}
       {done && <p className="text-center text-sm text-fertile">{W.saved}</p>}

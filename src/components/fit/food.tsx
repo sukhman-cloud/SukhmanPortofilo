@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, type CustomFood, type FoodLog } from "@/lib/db";
 import { addDays, prettyDay } from "@/lib/date";
 import { useT } from "@/lib/i18n";
-import { MICROS, MICRO_UNIT, type FitProfile, type Targets } from "@/lib/fit/plan";
+import { MICROS, MICRO_UNIT, type FitProfile, type Phase, type Targets } from "@/lib/fit/plan";
 import { FOODS, NUTRIENTS, type Food, type FoodCat } from "@/lib/fit/foods";
 import { FOOD_MAP, add, foodKey, pct, r1, vec, zero, type Vec } from "@/lib/fit/nutrition";
 import Icon from "@/components/Icon";
@@ -14,6 +14,7 @@ import { SectionTitle } from "@/components/PageHeader";
 import { Progress } from "@/components/trip/ui";
 import { emptyFitDay, patchFitDay } from "./useFit";
 import MealWriter from "./MealWriter";
+import NeedsCard from "./NeedsCard";
 
 const MEALS: FoodLog["meal"][] = ["breakfast", "lunch", "snacks", "dinner"];
 const CATS: FoodCat[] = ["grains", "dal", "veg", "fruit", "dairy", "egg-meat", "nuts", "snacks", "drinks", "sweets"];
@@ -43,7 +44,7 @@ export function useDayTotals(day: string | null): Vec | null {
   );
 }
 
-export default function FoodTab({ today, profile, targets: tg }: { today: string; profile: FitProfile; targets: Targets }) {
+export default function FoodTab({ today, profile, targets: tg, phase }: { today: string; profile: FitProfile; targets: Targets; phase: Phase }) {
   const { t } = useT();
   const F = t.fit;
   const [day, setDay] = useState(today);
@@ -76,6 +77,8 @@ export default function FoodTab({ today, profile, targets: tg }: { today: string
           <Icon name="chevron-right" size={18} />
         </button>
       </div>
+
+      <NeedsCard profile={profile} phase={phase} totals={tot} targets={tg} logged={logs.length > 0} />
 
       <MealWriter day={day} diet={profile.diet} dayKcal={tg.kcal} />
 
@@ -172,6 +175,8 @@ export default function FoodTab({ today, profile, targets: tg }: { today: string
           </div>
         )}
       </section>
+
+      <Link href="/workout/nutrients" className="btn btn-secondary h-10! w-full text-xs">{F.az.seeAll}</Link>
 
       <section>
         <SectionTitle>{F.supplements}</SectionTitle>
