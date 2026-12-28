@@ -7,7 +7,7 @@ import type { Source } from "@/lib/biz/types";
 import Icon from "@/components/Icon";
 import { SectionTitle } from "@/components/PageHeader";
 
-type ListKey = "bizLessons" | "bizSaved" | "growthLessons";
+type ListKey = "bizLessons" | "bizSaved" | "growthLessons" | "careerRead";
 
 export function useBizList(key: ListKey) {
   return useLiveQuery(async () => ((await db.meta.get(key))?.value as string[] | undefined) ?? []) ?? [];
