@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 import Icon from "@/components/Icon";
 import { SectionTitle } from "@/components/PageHeader";
 import { BackLink, SourceList, toggleBizList, useBizList } from "@/components/biz/ui";
+import Rich from "@/components/career/Rich";
 
 export default function Wrapper() {
   return (
@@ -52,16 +53,14 @@ function SectorPage() {
 
       <section className="card space-y-3">
         {s.what.map((para, i) => (
-          <p key={i} className="text-sm leading-relaxed">
-            {para}
-          </p>
+          <Rich key={i} text={para} className="text-sm leading-relaxed" />
         ))}
       </section>
 
       <section>
         <SectionTitle>{C.howMoney}</SectionTitle>
         <div className="card">
-          <p className="text-sm leading-relaxed">{s.money}</p>
+          <Rich text={s.money} className="text-sm leading-relaxed" />
         </div>
       </section>
 
@@ -81,10 +80,9 @@ function SectorPage() {
               })}
             </div>
             {s.diff && (
-              <p className="border-t border-line pt-2.5 text-sm leading-relaxed">
-                <span className="font-medium">{C.theDiff}: </span>
-                {s.diff}
-              </p>
+              <div className="border-t border-line pt-2.5">
+                <Rich text={`**${C.theDiff}:** ${s.diff}`} className="text-sm leading-relaxed" />
+              </div>
             )}
           </div>
         </section>
