@@ -6,6 +6,7 @@ import Icon from "./Icon";
 import { QUESTION_IDS, setLockConfig, verifyPassword, changePassword, checkAnswers, checkPassword, clearFails, createLock, getLock, questionText, recordFail, waitMs, type LockConfig } from "@/lib/lock";
 import { useT } from "@/lib/i18n";
 import BottomNav from "./BottomNav";
+import DemoBanner from "./DemoBanner";
 
 const SESSION = "sukhman-unlocked";
 const HIDDEN_AT = "sukhman-hidden-at";
@@ -52,6 +53,7 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
   if (state === "locked") return <Unlock onDone={open} />;
   return (
     <>
+      <DemoBanner />
       <main className="mx-auto max-w-md px-4 pt-6 pb-28">{children}</main>
       <BottomNav />
     </>

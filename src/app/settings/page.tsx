@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob, exportBackup, importBackup } from "@/lib/backup";
+import { enterDemo, exitDemo, isDemo } from "@/lib/demo";
 import { getKeepOriginal, setKeepOriginal } from "@/lib/photos";
 import { dayKey, shortDay } from "@/lib/date";
 import { changePassword, checkPassword, lockNow } from "@/lib/lock";
@@ -61,6 +62,8 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
 export default function SettingsPage() {
   const { t, lang, setLang } = useT();
   const S = t.settings;
+  const D = t.demo;
+  const [demoOn, setDemoOn] = useState(false);
   const [keep, setKeep] = useState(true);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<StorageEstimate | null>(null);
@@ -78,6 +81,7 @@ export default function SettingsPage() {
   }
   useEffect(() => {
     refresh();
+    setDemoOn(isDemo()); // read after mount — localStorage does not exist during the build
   }, []);
 
   async function backup() {
@@ -136,8 +140,8 @@ export default function SettingsPage() {
             <button className="btn h-9! px-3.5!" onClick={lockNow}>{S.lock}</button>
           </Row>
           <div>
-            <Row icon="shield" title={S.changePassword}>
-              <button className="btn btn-secondary h-9! px-3.5!" onClick={() => setPwOpen(!pwOpen)}>{pwOpen ? t.common.cancel : S.change}</button>
+            <Row icon="shield" title={S.changePassword} sub={demoOn ? D.blocked : undefined}>
+              <button className="btn btn-secondary h-9! px-3.5!" disabled={demoOn} onClick={() => setPwOpen(!pwOpen)}>{pwOpen ? t.common.cancel : S.change}</button>
             </Row>
             {pwOpen && (
               <PasswordForm
@@ -155,14 +159,14 @@ export default function SettingsPage() {
         <SectionTitle>{S.backup}</SectionTitle>
         <div className="card divide-y divide-line p-0!">
           <Row icon="download" title={S.backupDownload} sub={S.lastBackup(lastBackup ? shortDay(lastBackup) : S.never)}>
-            <button className="btn h-9! px-3.5!" disabled={!!busy} onClick={backup}>{busy === "backup" ? "..." : t.common.save}</button>
+            <button className="btn h-9! px-3.5!" disabled={!!busy || demoOn} onClick={backup}>{busy === "backup" ? "..." : t.common.save}</button>
           </Row>
           <Row icon="upload" title={S.restore} sub={S.restoreSub}>
-            <button className="btn btn-secondary h-9! px-3.5!" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy === "restore" ? "..." : S.choose}</button>
+            <button className="btn btn-secondary h-9! px-3.5!" disabled={!!busy || demoOn} onClick={() => fileRef.current?.click()}>{busy === "restore" ? "..." : S.choose}</button>
           </Row>
           <input ref={fileRef} type="file" accept=".zip,application/zip" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0]).finally(() => (e.target.value = ""))} />
         </div>
-        <p className="mt-2 px-1 text-xs leading-relaxed text-muted">{S.backupNote}</p>
+        <p className="mt-2 px-1 text-xs leading-relaxed text-muted">{demoOn ? D.blockedBackup : S.backupNote}</p>
       </section>
 
       <section>
@@ -186,6 +190,18 @@ export default function SettingsPage() {
           <Row icon="storage" title={S.storage} sub={S.used(mb(usage?.usage), usage?.quota ? mb(usage.quota) : "")} />
           <Row icon="shield" title={S.persist} sub={persisted === null ? "—" : persisted ? S.persistYes : S.persistNo} />
           <Row icon="phone" title={S.install} sub={S.installSub} />
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle>{D.title}</SectionTitle>
+        <div className="card space-y-3">
+          <Row icon="question" title={demoOn ? D.on : D.turnOn} sub={D.how}>
+            <Switch checked={demoOn} onChange={(v) => (v ? enterDemo() : exitDemo())} />
+          </Row>
+          <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">{D.safe}</p>
+          <p className="text-xs leading-relaxed text-muted">{D.noLink}</p>
+          <p className="text-[11px] text-faint">{D.willReload}</p>
         </div>
       </section>
     </div>

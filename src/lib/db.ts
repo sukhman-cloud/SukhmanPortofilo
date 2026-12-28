@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { FitTest } from "./fit/test";
 import type { SleepLog } from "./fit/recovery";
+import { DB_NAME } from "./demo";
 
 // Everything is stored ONLY inside this browser on this device (IndexedDB).
 // Nothing is ever sent to a server.
@@ -237,7 +238,9 @@ export interface BizMoney {
   createdAt: number;
 }
 
-export const db = new Dexie("sukhman-life") as Dexie & {
+// In demo mode this is a different IndexedDB database entirely, so demo data and her own
+// data are never in the same store. See src/lib/demo.ts for why it is decided at import.
+export const db = new Dexie(DB_NAME) as Dexie & {
   habits: EntityTable<Habit, "id">;
   habitLogs: Table<HabitLog, [number, string]>;
   journal: EntityTable<JournalEntry, "day">;
