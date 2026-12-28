@@ -1,6 +1,6 @@
 // Offline support: keeps the app's own pages and code on the phone.
 // It never touches personal data (that lives in IndexedDB) and never talks to other websites.
-const CACHE = "sukhman-v13";
+const CACHE = "sukhman-v14";
 const PAGES = ["/", "/habits", "/journal", "/cycle", "/travel", "/travel/trip", "/news", "/news/story", "/workout", "/workout/session", "/workout/setup", "/workout/consult", "/workout/test", "/workout/exercise", "/workout/food", "/workout/nutrient", "/workout/nutrients", "/business", "/business/lesson", "/business/idea", "/business/platform", "/growth", "/growth/lesson", "/career", "/career/sector", "/more", "/settings"];
 
 self.addEventListener("install", (event) => {

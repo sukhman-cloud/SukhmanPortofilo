@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob, exportBackup, importBackup } from "@/lib/backup";
 import { enterDemo, exitDemo, isDemo } from "@/lib/demo";
+import { APP_VERSION } from "@/lib/version";
 import { getKeepOriginal, setKeepOriginal } from "@/lib/photos";
 import { dayKey, shortDay } from "@/lib/date";
 import { changePassword, checkPassword, lockNow } from "@/lib/lock";
@@ -190,6 +191,18 @@ export default function SettingsPage() {
           <Row icon="storage" title={S.storage} sub={S.used(mb(usage?.usage), usage?.quota ? mb(usage.quota) : "")} />
           <Row icon="shield" title={S.persist} sub={persisted === null ? "—" : persisted ? S.persistYes : S.persistNo} />
           <Row icon="phone" title={S.install} sub={S.installSub} />
+          <Row icon="refresh" title={S.version(APP_VERSION)} sub={S.versionSub}>
+            <button
+              className="btn btn-secondary h-9! px-3.5!"
+              onClick={async () => {
+                const reg = await navigator.serviceWorker?.getRegistration?.();
+                await reg?.update().catch(() => {});
+                location.reload();
+              }}
+            >
+              {S.checkUpdate}
+            </button>
+          </Row>
         </div>
       </section>
 
