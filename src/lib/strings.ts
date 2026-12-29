@@ -13,6 +13,7 @@ import { newsEn, newsHi, newsPa } from "./newsStrings";
 import { fitEn, fitHi, fitPa } from "./fitStrings";
 import { bizEn, bizHi, bizPa } from "./bizStrings";
 import { growthEn, growthHi, growthPa } from "./growthStrings";
+import { healthEn, healthHi, healthPa } from "./healthStrings";
 import { careerEn, careerHi, careerPa } from "./careerStrings";
 import { moreEn, moreHi, morePa, workoutEn, workoutHi, workoutPa } from "./workoutStrings";
 
@@ -25,6 +26,7 @@ const en = {
   biz: bizEn,
   growth: growthEn,
   career: careerEn,
+  health: healthEn,
   nav: { today: "Today", habits: "Habits", journal: "Journal", cycle: "Cycle", travel: "Travel", settings: "Settings", more: "More" },
   weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   greet: { late: "Still up", morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", night: "Good night" },
@@ -388,6 +390,7 @@ const pa: Dict = {
   biz: bizPa,
   growth: growthPa,
   career: careerPa,
+  health: healthPa,
   nav: { today: "Ajj", habits: "Habits", journal: "Journal", cycle: "Periods", travel: "Travel", settings: "Settings", more: "Hor" },
   weekdays: ["Aitvaar", "Somvaar", "Mangalvaar", "Budhvaar", "Veervaar", "Shukarvaar", "Shanivaar"],
   greet: { late: "Raat bahut ho gayi", morning: "Shubh savera", afternoon: "Sat Sri Akal", evening: "Shubh shaam", night: "Shubh raat" },
@@ -749,6 +752,7 @@ const hi: Dict = {
   biz: bizHi,
   growth: growthHi,
   career: careerHi,
+  health: healthHi,
   nav: { today: "Aaj", habits: "Habits", journal: "Journal", cycle: "Periods", travel: "Travel", settings: "Settings", more: "Aur" },
   weekdays: ["Ravivaar", "Somvaar", "Mangalvaar", "Budhvaar", "Guruvaar", "Shukravaar", "Shanivaar"],
   greet: { late: "Raat bahut ho gayi", morning: "Suprabhat", afternoon: "Namaste", evening: "Shubh sandhya", night: "Shubh ratri" },

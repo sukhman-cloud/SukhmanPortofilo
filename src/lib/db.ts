@@ -221,6 +221,27 @@ export interface FitDay {
   check?: import("./fit/trainer").Check; // trainer check-in before training
 }
 
+/**
+ * One row a day for the things no existing tracker held: how she felt, not what she did.
+ *
+ * Deliberately NOT a second copy of anything. Weight is in bodyLogs, water and pain in
+ * fitDays, sleep in sleepLogs, flow and cramps in periodDays, pimples in pimples. This
+ * holds only what was genuinely missing: energy, mood, stress, digestion, skin, hair, nails.
+ * Every field is optional — a blank day is a real answer, not missing data.
+ */
+export interface BodyNote {
+  day: string; // YYYY-MM-DD — primary key
+  energy?: 1 | 2 | 3 | 4 | 5;
+  mood?: 1 | 2 | 3 | 4 | 5;
+  stress?: 1 | 2 | 3 | 4 | 5;
+  digestion?: "fine" | "bloated" | "acidity" | "constipated" | "loose";
+  skin?: string[]; // dry, oily, itchy, pigmentation, breakout
+  hair?: string[]; // fall, breakage, dandruff, oily-scalp, dry-scalp, washed
+  nails?: string[]; // brittle, ridges, white-spots, fine
+  discomfort?: string[]; // body parts that ached, in her words
+  note?: string;
+}
+
 export interface BizTask {
   id?: number;
   text: string;
@@ -264,6 +285,7 @@ export const db = new Dexie(DB_NAME) as Dexie & {
   bizMoney: EntityTable<BizMoney, "id">;
   fitTests: EntityTable<FitTest, "day">;
   sleepLogs: EntityTable<SleepLog, "day">;
+  bodyNotes: EntityTable<BodyNote, "day">;
 };
 
 db.version(1).stores({
@@ -399,6 +421,11 @@ db.version(11).stores({
 // Sleep & recovery — one row per morning she wakes up.
 db.version(12).stores({
   sleepLogs: "day",
+});
+
+// v13: the body journal — how she felt, which nothing else stored.
+db.version(13).stores({
+  bodyNotes: "day",
 });
 
 export type { FitTest, SleepLog };
