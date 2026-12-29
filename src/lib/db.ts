@@ -242,6 +242,31 @@ export interface BodyNote {
   note?: string;
 }
 
+/**
+ * Her English mistake log and her own self-assessment scores.
+ *
+ * The brief asked the coach to remember her mistakes across sessions. That needs a listener,
+ * and this app has no AI — so the promise is honestly downgraded: SHE writes the mistake
+ * down, and the app brings it back. A weaker promise kept beats a strong one faked.
+ */
+export interface EngNote {
+  id?: number;
+  day: string;
+  kind: "mistake" | "score";
+  /** For a mistake: what she said. */
+  said?: string;
+  /** For a mistake: the natural version she was given or found. */
+  better?: string;
+  /** Where it happened — a script id, a call, an interview. */
+  where?: string;
+  /** For a score: her 1-10 per criterion, keyed by Criterion id. */
+  scores?: Record<string, number>;
+  note?: string;
+  /** She has gone back and used the corrected version since. Her call, not the app's. */
+  fixed?: boolean;
+  createdAt: number;
+}
+
 export interface BizTask {
   id?: number;
   text: string;
@@ -286,6 +311,7 @@ export const db = new Dexie(DB_NAME) as Dexie & {
   fitTests: EntityTable<FitTest, "day">;
   sleepLogs: EntityTable<SleepLog, "day">;
   bodyNotes: EntityTable<BodyNote, "day">;
+  engNotes: EntityTable<EngNote, "id">;
 };
 
 db.version(1).stores({
@@ -426,6 +452,11 @@ db.version(12).stores({
 // v13: the body journal — how she felt, which nothing else stored.
 db.version(13).stores({
   bodyNotes: "day",
+});
+
+// v14: her English mistake log and self-assessment scores.
+db.version(14).stores({
+  engNotes: "++id, day, kind",
 });
 
 export type { FitTest, SleepLog };

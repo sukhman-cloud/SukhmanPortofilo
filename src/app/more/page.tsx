@@ -12,6 +12,7 @@ export default function MorePage() {
     { href: "/growth", icon: "star", title: t.growth.title, sub: t.growth.sub },
     { href: "/career", icon: "compass", title: t.career.title, sub: t.career.sub },
     { href: "/health", icon: "heart", title: t.health.title, sub: t.health.sub },
+    { href: "/english", icon: "chat", title: t.english.title, sub: t.english.sub },
     { href: "/workout", icon: "dumbbell", title: t.workout.title, sub: t.more.workout },
     { href: "/news", icon: "news", title: t.news.title, sub: t.more.news },
     { href: "/settings", icon: "settings", title: t.nav.settings, sub: t.more.settings },

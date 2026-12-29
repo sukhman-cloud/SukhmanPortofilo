@@ -4,4 +4,4 @@
  * Keep this in step with CACHE in public/sw.js — they are bumped together on every deploy.
  * Without this there is no way to answer "is the new thing on my phone yet?" except guessing.
  */
-export const APP_VERSION = "v15";
+export const APP_VERSION = "v16";
